@@ -209,30 +209,45 @@ if (feedbackForm) {
     e.preventDefault();
     const btn = this.querySelector('button');
     const successMsg = document.getElementById('feedback-success');
+    const errorDiv = document.getElementById('feedback-error');
     const name = this.querySelector('#fb-name').value.trim();
     const role = this.querySelector('#fb-role').value.trim();
     const message = this.querySelector('#fb-message').value.trim();
     const rating = document.getElementById('fb-rating').value;
 
-    if (!name || !message) return;
+    // Validation
+    if (!name || !message) {
+      if (errorDiv) { errorDiv.style.display = 'block'; errorDiv.textContent = '✕ Please enter your name and feedback.'; }
+      return;
+    }
+    if (rating === '0' || rating === '') {
+      if (errorDiv) { errorDiv.style.display = 'block'; errorDiv.textContent = '✕ Please select a star rating.'; }
+      return;
+    }
+    if (errorDiv) errorDiv.style.display = 'none';
 
     btn.querySelector('span').textContent = 'Sending...';
     btn.disabled = true;
 
-    emailjs.send("service_ji66si6", "template_aqoc7ou", {
+    const stars = '★'.repeat(parseInt(rating)) + '☆'.repeat(5 - parseInt(rating));
+
+    emailjs.send("service_v4qwnfn", "template_f42abyb", {
       from_name: name,
-      from_email: role || 'Portfolio Visitor',
-      service: `⭐ ${rating}/5 Stars — Feedback`,
+      from_role: role || 'Portfolio Visitor',
+      rating: rating + '/5  ' + stars,
       message: message
     }).then(() => {
       successMsg.style.display = 'block';
       btn.style.display = 'none';
+      if (errorDiv) errorDiv.style.display = 'none';
       feedbackForm.reset();
       selectedRating = 0;
       document.querySelectorAll('.star').forEach(s => s.classList.remove('active'));
-    }, () => {
+    }, (error) => {
+      if (errorDiv) { errorDiv.style.display = 'block'; errorDiv.textContent = '✕ Something went wrong. Please try again.'; }
       btn.querySelector('span').textContent = 'Submit Feedback →';
       btn.disabled = false;
+      console.error('Feedback EmailJS error:', error);
     });
   });
 }
